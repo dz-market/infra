@@ -5,6 +5,7 @@ x-auth-dsn: &auth-dsn postgres://${AUTH_POSTGRES_USER:?}:${AUTH_POSTGRES_PASSWOR
 services:
     auth-migrate:
         image: ${AUTH_MIGRATE_IMAGE:?}
+        pull_policy: always
         profiles: [auth]
         environment:
             GOOSE_DBSTRING: *auth-dsn
@@ -16,6 +17,7 @@ services:
 
     svc-auth:
         image: ${AUTH_IMAGE:?}
+        pull_policy: always
         profiles: [auth]
         environment:
             VAULT_ADDR: ${VAULT_ADDR:?}
