@@ -15,7 +15,7 @@ concurrency:
 jobs:
     envoy:
         name: Publish Envoy
-        uses: dz-market/github-actions/.github/workflows/docker-publish.yml@v1
+        uses: dz-market/github-actions/.github/workflows/docker-publish.yml@v0
         with:
             target: envoy
             file: config/envoy/Dockerfile
