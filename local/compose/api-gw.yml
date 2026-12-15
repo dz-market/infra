@@ -5,9 +5,13 @@ services:
         profiles: [api-gw]
         environment:
             HTTP_ADDR: ":8080"
+            VAULT_ADDR: ${API_GW_VAULT_ADDR:?}
             AUTH_SERVICE_ADDR: ${AUTH_SERVICE_ADDR:?}
             USER_SERVICE_ADDR: ${USER_SERVICE_ADDR:?}
-        networks: [marketplace]
+        networks: [marketplace, vault-api-gw]
+        depends_on:
+            vault-proxy-api-gw:
+                condition: service_healthy
         healthcheck:
             test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
             interval: 5s

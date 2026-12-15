@@ -20,14 +20,14 @@ services:
         pull_policy: always
         profiles: [auth]
         environment:
-            VAULT_ADDR: ${VAULT_ADDR:?}
+            VAULT_ADDR: ${AUTH_VAULT_ADDR:?}
             GRPC_ADDR: ":50051"
             GRPC_REFLECTION: ${AUTH_GRPC_REFLECTION:-false}
             POSTGRES_DSN: *auth-dsn
             KAFKA_BROKERS: ${AUTH_KAFKA_BROKERS:?}
         ports:
             - "127.0.0.1:${AUTH_GRPC_PORT:?}:50051"
-        networks: [marketplace]
+        networks: [marketplace, vault-auth]
         depends_on:
             kafka-config:
                 condition: service_completed_successfully

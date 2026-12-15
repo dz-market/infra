@@ -2,7 +2,7 @@
 
 x-vault-server: &vault-server
     image: hashicorp/vault:${VAULT_VERSION:?}
-    profiles: [auth]
+    profiles: [auth, api-gw]
     environment:
         VAULT_ADDR: http://127.0.0.1:8200
     tmpfs:
@@ -24,13 +24,45 @@ x-vault-bootstrap: &vault-bootstrap
         args:
             VAULT_VERSION: ${VAULT_VERSION:?}
             OPENTOFU_VERSION: ${OPENTOFU_VERSION:?}
-    profiles: [auth]
+    profiles: [auth, api-gw]
     environment:
         VAULT_ADDR: http://vault:8200
         VAULT_UNSEAL_ADDR: http://vault-unseal:8200
     tmpfs:
         - /tmp
     networks: [vault]
+
+x-vault-proxy: &vault-proxy
+    image: hashicorp/vault:${VAULT_VERSION:?}
+    command: ["vault", "proxy", "-config=/etc/vault/proxy.hcl"]
+    environment:
+        VAULT_ADDR: http://vault:8200
+    tmpfs:
+        - /tmp
+    depends_on:
+        vault:
+            condition: service_healthy
+        vault-main-bootstrap:
+            condition: service_completed_successfully
+            restart: true
+    healthcheck:
+        test:
+            - CMD-SHELL
+            - vault read -address=http://127.0.0.1:8200 auth/token/lookup-self >/dev/null
+        interval: 5s
+        timeout: 3s
+        retries: 12
+        start_period: 5s
+        start_interval: 1s
+    restart: unless-stopped
+
+x-vault-proxy-config: &vault-proxy-config
+    type: bind
+    source: ../../config/vault/proxy/proxy.hcl
+    target: /etc/vault/proxy.hcl
+    read_only: true
+    bind:
+        create_host_path: false
 
 services:
     vault-unseal:
@@ -95,50 +127,31 @@ services:
             - vault-state:/state
             - vault-config-credentials:/credentials/infra-config
             - auth-vault-credentials:/credentials/svc-auth
+            - api-gw-vault-credentials:/credentials/api-gw
         depends_on:
             vault:
                 condition: service_started
         restart: "no"
 
     vault-proxy-auth:
-        image: hashicorp/vault:${VAULT_VERSION:?}
+        <<: *vault-proxy
         profiles: [auth]
-        command: ["vault", "proxy", "-config=/etc/vault/proxy.hcl"]
-        environment:
-            VAULT_ADDR: http://vault:8200
         ports:
             - "127.0.0.1:${VAULT_AUTH_PROXY_PORT:?}:8200"
         volumes:
-            -   type: bind
-                source: ../../config/vault/proxy/proxy.hcl
-                target: /etc/vault/proxy.hcl
-                read_only: true
-                bind:
-                    create_host_path: false
+            - *vault-proxy-config
+            - auth-vault-credentials:/run/secrets/vault:ro
+        networks: [vault, vault-auth]
 
-            -   type: volume
-                source: auth-vault-credentials
-                target: /run/secrets/vault
-                read_only: true
-        tmpfs:
-            - /tmp
-        networks: [vault, marketplace]
-        depends_on:
-            vault:
-                condition: service_healthy
-            vault-main-bootstrap:
-                condition: service_completed_successfully
-                restart: true
-        healthcheck:
-            test:
-                - CMD-SHELL
-                - vault read -address=http://127.0.0.1:8200 auth/token/lookup-self >/dev/null
-            interval: 5s
-            timeout: 3s
-            retries: 12
-            start_period: 5s
-            start_interval: 1s
-        restart: unless-stopped
+    vault-proxy-api-gw:
+        <<: *vault-proxy
+        profiles: [api-gw]
+        ports:
+            - "127.0.0.1:${VAULT_API_GW_PROXY_PORT:?}:8200"
+        volumes:
+            - *vault-proxy-config
+            - api-gw-vault-credentials:/run/secrets/vault:ro
+        networks: [vault, vault-api-gw]
 
 volumes:
     vault-unseal-data:
@@ -155,6 +168,9 @@ volumes:
     vault-config-credentials:
 
     auth-vault-credentials:
+    api-gw-vault-credentials:
 
 networks:
     vault:
+    vault-auth:
+    vault-api-gw:
