@@ -24,27 +24,28 @@ cp .env.example .env
 task up
 ```
 
+The HTTP API is available through Envoy at `http://127.0.0.1:8080`.
+
+```bash
+curl -i http://127.0.0.1:8080/healthz
+```
+
 ### Local development
 
-Start dependencies and migrations, then run applications locally:
+Use `--deps` to start dependencies and migrations without the selected applications.
+Use `--exclude` to skip individual applications when starting the environment.
 
 ```bash
 task up -- --deps auth user
+task up -- --exclude auth
+task up -- --exclude auth --exclude user
 ```
 
-Set `ENVOY_AUTH_HOST` and `ENVOY_USER_HOST` to `host.docker.internal` in `.env`.
-
-To run only auth locally:
+When running application locally, use `host.docker.internal` to make them accessible from containers.
 
 ```bash
+AUTH_SERVICE_ADDR=host.docker.internal:50051 \
 task up -- --exclude auth
-```
-
-Set in `.env`:
-
-```dotenv
-ENVOY_AUTH_HOST=host.docker.internal
-AUTH_SERVICE_ADDR=host.docker.internal:50051
 ```
 
 ### Manage
