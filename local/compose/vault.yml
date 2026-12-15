@@ -2,7 +2,7 @@
 
 x-vault-server: &vault-server
     image: hashicorp/vault:${VAULT_VERSION:?}
-    profiles: [auth]
+    profiles: [auth, api-gw]
     environment:
         VAULT_ADDR: http://127.0.0.1:8200
     tmpfs:
@@ -24,7 +24,7 @@ x-vault-bootstrap: &vault-bootstrap
         args:
             VAULT_VERSION: ${VAULT_VERSION:?}
             OPENTOFU_VERSION: ${OPENTOFU_VERSION:?}
-    profiles: [auth]
+    profiles: [auth, api-gw]
     environment:
         VAULT_ADDR: http://vault:8200
         VAULT_UNSEAL_ADDR: http://vault-unseal:8200
@@ -143,6 +143,15 @@ services:
             - auth-vault-credentials:/run/secrets/vault:ro
         networks: [vault, vault-auth]
 
+    vault-proxy-api-gw:
+        <<: *vault-proxy
+        profiles: [api-gw]
+        ports:
+            - "127.0.0.1:${VAULT_API_GW_PROXY_PORT:?}:8200"
+        volumes:
+            - *vault-proxy-config
+            - api-gw-vault-credentials:/run/secrets/vault:ro
+        networks: [vault, vault-api-gw]
 
 volumes:
     vault-unseal-data:
@@ -164,3 +173,4 @@ volumes:
 networks:
     vault:
     vault-auth:
+    vault-api-gw:
