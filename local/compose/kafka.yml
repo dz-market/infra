@@ -14,7 +14,7 @@ services:
             - --rpc-addr=kafka:33145
             - --advertise-rpc-addr=kafka:33145
         ports:
-            - "${KAFKA_PORT:?}:19092"
+            - "127.0.0.1:${KAFKA_PORT:?}:19092"
         volumes:
             - redpanda-data:/var/lib/redpanda/data
         networks: [marketplace]
@@ -60,7 +60,7 @@ services:
         environment:
             KAFKA_BROKERS: kafka:9092
         ports:
-            - "${KAFKA_CONSOLE_PORT:?}:8080"
+            - "127.0.0.1:${KAFKA_CONSOLE_PORT:?}:8080"
         networks: [marketplace]
         depends_on:
             kafka:
