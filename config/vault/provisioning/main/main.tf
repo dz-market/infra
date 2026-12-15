@@ -23,6 +23,11 @@ resource "vault_policy" "token_signer" {
   policy = file("${path.module}/policies/token-signer.hcl")
 }
 
+resource "vault_policy" "token_verifier" {
+  name   = "token-verifier"
+  policy = file("${path.module}/policies/token-verifier.hcl")
+}
+
 resource "vault_policy" "infra_config" {
   name   = "infra-config"
   policy = file("${path.module}/../policies/configurator.hcl")
@@ -40,6 +45,10 @@ locals {
 
     svc-auth = [
       vault_policy.token_signer.name,
+    ]
+
+    api-gw = [
+      vault_policy.token_verifier.name,
     ]
   }
 }

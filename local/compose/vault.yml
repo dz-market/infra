@@ -95,6 +95,7 @@ services:
             - vault-state:/state
             - vault-config-credentials:/credentials/infra-config
             - auth-vault-credentials:/credentials/svc-auth
+            - api-gw-vault-credentials:/credentials/api-gw
         depends_on:
             vault:
                 condition: service_started
@@ -155,6 +156,7 @@ volumes:
     vault-config-credentials:
 
     auth-vault-credentials:
+    api-gw-vault-credentials:
 
 networks:
     vault:
