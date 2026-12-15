@@ -32,6 +32,38 @@ x-vault-bootstrap: &vault-bootstrap
         - /tmp
     networks: [vault]
 
+x-vault-proxy: &vault-proxy
+    image: hashicorp/vault:${VAULT_VERSION:?}
+    command: ["vault", "proxy", "-config=/etc/vault/proxy.hcl"]
+    environment:
+        VAULT_ADDR: http://vault:8200
+    tmpfs:
+        - /tmp
+    depends_on:
+        vault:
+            condition: service_healthy
+        vault-main-bootstrap:
+            condition: service_completed_successfully
+            restart: true
+    healthcheck:
+        test:
+            - CMD-SHELL
+            - vault read -address=http://127.0.0.1:8200 auth/token/lookup-self >/dev/null
+        interval: 5s
+        timeout: 3s
+        retries: 12
+        start_period: 5s
+        start_interval: 1s
+    restart: unless-stopped
+
+x-vault-proxy-config: &vault-proxy-config
+    type: bind
+    source: ../../config/vault/proxy/proxy.hcl
+    target: /etc/vault/proxy.hcl
+    read_only: true
+    bind:
+        create_host_path: false
+
 services:
     vault-unseal:
         <<: *vault-server
@@ -102,44 +134,15 @@ services:
         restart: "no"
 
     vault-proxy-auth:
-        image: hashicorp/vault:${VAULT_VERSION:?}
+        <<: *vault-proxy
         profiles: [auth]
-        command: ["vault", "proxy", "-config=/etc/vault/proxy.hcl"]
-        environment:
-            VAULT_ADDR: http://vault:8200
         ports:
             - "127.0.0.1:${VAULT_AUTH_PROXY_PORT:?}:8200"
         volumes:
-            -   type: bind
-                source: ../../config/vault/proxy/proxy.hcl
-                target: /etc/vault/proxy.hcl
-                read_only: true
-                bind:
-                    create_host_path: false
+            - *vault-proxy-config
+            - auth-vault-credentials:/run/secrets/vault:ro
+        networks: [vault, vault-auth]
 
-            -   type: volume
-                source: auth-vault-credentials
-                target: /run/secrets/vault
-                read_only: true
-        tmpfs:
-            - /tmp
-        networks: [vault, marketplace]
-        depends_on:
-            vault:
-                condition: service_healthy
-            vault-main-bootstrap:
-                condition: service_completed_successfully
-                restart: true
-        healthcheck:
-            test:
-                - CMD-SHELL
-                - vault read -address=http://127.0.0.1:8200 auth/token/lookup-self >/dev/null
-            interval: 5s
-            timeout: 3s
-            retries: 12
-            start_period: 5s
-            start_interval: 1s
-        restart: unless-stopped
 
 volumes:
     vault-unseal-data:
@@ -160,3 +163,4 @@ volumes:
 
 networks:
     vault:
+    vault-auth:
