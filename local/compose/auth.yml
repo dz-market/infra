@@ -21,12 +21,12 @@ services:
         profiles: [auth]
         environment:
             VAULT_ADDR: ${VAULT_ADDR:?}
-            GRPC_ADDR: ":${AUTH_GRPC_PORT:?}"
+            GRPC_ADDR: ":50051"
             GRPC_REFLECTION: ${AUTH_GRPC_REFLECTION:-false}
             POSTGRES_DSN: *auth-dsn
             KAFKA_BROKERS: ${AUTH_KAFKA_BROKERS:?}
         ports:
-            - "${AUTH_GRPC_PORT:?}:${AUTH_GRPC_PORT:?}"
+            - "127.0.0.1:${AUTH_GRPC_PORT:?}:50051"
         networks: [marketplace]
         depends_on:
             kafka-config:
@@ -36,7 +36,7 @@ services:
             vault-proxy-auth:
                 condition: service_healthy
         healthcheck:
-            test: ["CMD", "grpc-health-probe", "-addr=127.0.0.1:${AUTH_GRPC_PORT}"]
+            test: ["CMD", "grpc-health-probe", "-addr=127.0.0.1:50051"]
             interval: 5s
             timeout: 3s
             retries: 5

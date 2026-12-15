@@ -26,36 +26,6 @@ resources:
                                     path: /etc/envoy/routes.yml
 
                             http_filters:
-                                -   name: envoy.filters.http.rbac
-                                    typed_config:
-                                        "@type": type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBAC
-                                        rules:
-                                            action: DENY
-                                            policies:
-                                                native-grpc:
-                                                    permissions:
-                                                        -   header:
-                                                                name: content-type
-                                                                string_match:
-                                                                    prefix: application/grpc
-                                                    principals:
-                                                        -   any: true
-
-                                -   name: envoy.filters.http.grpc_json_transcoder
-                                    typed_config:
-                                        "@type": type.googleapis.com/envoy.extensions.filters.http.grpc_json_transcoder.v3.GrpcJsonTranscoder
-                                        proto_descriptor: /etc/envoy/marketplace.binpb
-                                        services:
-                                            - auth.api.v1.AuthService
-                                            - user.api.v1.UserService
-                                        match_incoming_request_route: false
-                                        convert_grpc_status: true
-                                        request_validation_options:
-                                            reject_unknown_method: true
-                                            reject_unknown_query_parameters: true
-                                        print_options:
-                                            always_print_primitive_fields: true
-
                                 -   name: envoy.filters.http.router
                                     typed_config:
                                         "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router

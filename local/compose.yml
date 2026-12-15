@@ -2,6 +2,7 @@ name: marketplace
 
 include:
     - compose/postgres.yml
+    - compose/api-gw.yml
     - compose/auth.yml
     - compose/user.yml
     - compose/kafka.yml

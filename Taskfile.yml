@@ -3,11 +3,15 @@ version: "3"
 vars:
     COMPOSE: 'docker compose --env-file {{printf "%s/.env" .ROOT_DIR | shellQuote}} -f {{printf "%s/local/compose.yml" .ROOT_DIR | shellQuote}}'
     PROFILES: '{{range splitList " " (.CLI_ARGS | default "*")}}--profile "{{.}}" {{end}}'
-    APPS: [auth, user]
+    APPS:
+        map:
+            api-gw: api-gw
+            auth: svc-auth
+            user: svc-user
 
 tasks:
     up:
-        desc: "Start containers: task up -- [auth user] [--deps] [--exclude auth] (no args = all profiles)"
+        desc: "Start containers: task up -- [api-gw auth user] [--deps] [--exclude auth] (no args = all profiles)"
         cmd: >-
             {{- $selected := list -}}
             {{- $excluded := list -}}
@@ -16,7 +20,7 @@ tasks:
             
             {{- range .CLI_ARGS_LIST -}}
                 {{- if $expectExclude -}}
-                    {{- if not (has . $.APPS) -}}
+                    {{- if not (hasKey $.APPS .) -}}
                         {{- fail (printf "Unknown excluded service: %s" .) -}}
                     {{- end -}}
                     {{- $excluded = append $excluded . -}}
@@ -25,7 +29,7 @@ tasks:
                     {{- $deps = true -}}
                 {{- else if eq . "--exclude" -}}
                     {{- $expectExclude = true -}}
-                {{- else if has . $.APPS -}}
+                {{- else if hasKey $.APPS . -}}
                     {{- $selected = append $selected . -}}
                 {{- else -}}
                     {{- fail (printf "Unknown service or option: %s" .) -}}
@@ -37,11 +41,14 @@ tasks:
             {{- end -}}
             
             {{- if not $selected -}}
-                {{- $selected = .APPS -}}
+                {{- $selected = keys .APPS | sortAlpha -}}
             {{- end -}}
+            
             {{- $selected = uniq $selected -}}
             
-            {{.COMPOSE}}{{range $selected}} --profile {{. | shellQuote}}{{end}} up -d --build --wait --wait-timeout 360{{range $selected}} --scale {{printf "svc-%s" . | shellQuote}}={{if or $deps (has . $excluded)}}0{{else}}1{{end}}{{end}}
+            {{.COMPOSE}}{{range $selected}} --profile {{. | shellQuote}}{{end}}
+            up -d --build --wait --wait-timeout 360
+            {{range $selected}} --scale {{get $.APPS . | shellQuote}}={{if or $deps (has . $excluded)}}0{{else}}1{{end}}{{end}}
 
     stop:
         desc: "Stop containers without removing them: task stop -- auth (no args = all profiles)"
@@ -69,11 +76,11 @@ tasks:
         cmd: '{{.COMPOSE}} --profile "*" logs -f {{.CLI_ARGS}}'
 
     envoy:build:
-        desc: "Build Envoy with the selected descriptor image"
+        desc: "Build the local Envoy image"
         cmd: '{{.COMPOSE}} --profile "*" build envoy'
 
     envoy:update:
-        desc: "Pull gateway base images, rebuild and update Envoy"
+        desc: "Pull the Envoy base image, rebuild and update Envoy"
         cmds:
             - '{{.COMPOSE}} --profile "*" build --pull envoy'
             - >-

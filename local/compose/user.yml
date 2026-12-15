@@ -20,13 +20,13 @@ services:
         pull_policy: always
         profiles: [user]
         environment:
-            GRPC_ADDR: ":${USER_GRPC_PORT:?}"
+            GRPC_ADDR: ":50051"
             GRPC_REFLECTION: ${USER_GRPC_REFLECTION:-false}
             AUTH_SERVICE_ADDR: ${AUTH_SERVICE_ADDR:?}
             POSTGRES_DSN: *user-dsn
             KAFKA_BROKERS: ${USER_KAFKA_BROKERS:?}
         ports:
-            - "${USER_GRPC_PORT:?}:${USER_GRPC_PORT:?}"
+            - "127.0.0.1:${USER_GRPC_PORT:?}:50051"
         networks: [marketplace]
         depends_on:
             kafka-config:
@@ -34,7 +34,7 @@ services:
             user-migrate:
                 condition: service_completed_successfully
         healthcheck:
-            test: ["CMD", "grpc-health-probe", "-addr=127.0.0.1:${USER_GRPC_PORT}"]
+            test: ["CMD", "grpc-health-probe", "-addr=127.0.0.1:50051"]
             interval: 5s
             timeout: 3s
             retries: 5
