@@ -6,12 +6,7 @@ resources:
                 domains: ["*"]
                 routes:
                     -   match:
-                            prefix: /auth.api.v1.AuthService/
+                            prefix: /
                         route:
-                            cluster: svc-auth
-                            timeout: 15s
-                    -   match:
-                            prefix: /user.api.v1.UserService/
-                        route:
-                            cluster: svc-user
+                            cluster: api-gw
                             timeout: 15s
