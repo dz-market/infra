@@ -22,7 +22,6 @@ services:
         environment:
             GRPC_ADDR: ":50051"
             GRPC_REFLECTION: ${USER_GRPC_REFLECTION:-false}
-            AUTH_SERVICE_ADDR: ${AUTH_SERVICE_ADDR:?}
             POSTGRES_DSN: *user-dsn
             KAFKA_BROKERS: ${USER_KAFKA_BROKERS:?}
         ports:
